@@ -39,20 +39,31 @@
 <h3>No summary or decisions are being generated</h3>
 <p>Structuring requires a destination. In Settings, configure one of the following.</p>
 <ul>
-  <li><strong>Your Mac:</strong> start the Mac app, then paste the pairing URI it shows into the "pairing URI" field on your iPhone. Both devices must be on the same network.</li>
+  <li><strong>Your Mac:</strong> follow "Connect your computer (first-time setup)" below (Windows works the same way). Both devices must be on the same network.</li>
   <li><strong>A Gateway:</strong> enter the Gateway URL and token in Settings.</li>
 </ul>
 <p>With neither configured, recording and transcription still work, but no structuring happens.</p>
+
+<h3>Connect your computer (first-time setup)</h3>
+<p>Run this one line in a terminal on your Mac or Windows PC. There is nothing else to download.</p>
+<pre><code>npx voice-context</code></pre>
+<ol>
+  <li>It installs the receiver on your computer and keeps it running while you are signed in. It also registers Voice Context with Claude Code and Codex if they are installed. On Windows it asks whether to let your iPhone through the firewall; if you answer yes, Windows shows one administrator approval prompt.</li>
+  <li>A QR code appears in the terminal. On your iPhone, open Voice Context &gt; Settings &gt; Desktop &gt; "Connect with QR Code" and scan it.</li>
+  <li>When the app shows "Connected", you are done. Ask the AI on your computer "show me today's Voice Context" to use what you recorded (restart an AI session that was already open).</li>
+</ol>
+<p>Requirements: a Mac or Windows PC, Node.js 20 or later, and Claude Code or Codex signed in. On Windows, set the Wi-Fi network you are on to "Private" (Settings &gt; Network &amp; internet &gt; Wi-Fi). The QR code contains the pairing key, so do not show it to anyone else.</p>
+<p>To show the QR code again run <code>npx voice-context pair</code>; to check the state run <code>npx voice-context status</code>; to remove it run <code>npx voice-context uninstall</code>.</p>
 
 <h3>The app cannot reach my Mac</h3>
 <p>Check these in order.</p>
 <ul>
   <li>Are the iPhone and the Mac on the same Wi-Fi network (not cellular)?</li>
-  <li>Is the Mac app running?</li>
+  <li>Is the receiver running on the computer? (run <code>npx voice-context status</code> in a terminal)</li>
   <li>Is the Mac asleep?</li>
   <li>Has Voice Context been granted the iOS "Local Network" permission (Settings &gt; Voice Context)?</li>
 </ul>
-<p>If it still fails, remove the pairing, issue a fresh pairing URI on the Mac, and pair again.</p>
+<p>If it still fails, remove the pairing, run <code>npx voice-context pair</code> on the computer, and scan the new QR code.</p>
 
 <h3>Recording will not start</h3>
 <p>In Settings &gt; Voice Context, confirm that microphone and speech recognition permissions are enabled. Recording is also unavailable until you have read through the first-run explanation.</p>
