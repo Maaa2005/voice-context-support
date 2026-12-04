@@ -39,20 +39,31 @@
 <h3>要約や決定事項が生成されません</h3>
 <p>構造化の処理には送信先の設定が必要です。設定画面から、次のいずれかを設定してください。</p>
 <ul>
-  <li><strong>お使いのMac</strong>を使う場合: Mac側のアプリを起動し、表示されたペアリング用のコードをiPhoneで読み取ります。iPhoneとMacが同じネットワークにつながっている必要があります。</li>
+  <li><strong>お使いのMac</strong>を使う場合: 下の「PCとつなぐ（最初の設定）」の手順でつなぎます（Windowsも同じ手順です）。iPhoneとPCが同じネットワークにつながっている必要があります。</li>
   <li><strong>Gateway</strong>を使う場合: 設定画面にGatewayのURLとトークンを入力します。</li>
 </ul>
 <p>どちらも未設定の場合、録音と文字起こしまでは動作しますが、構造化は行われません。</p>
+
+<h3>PCとつなぐ（最初の設定）</h3>
+<p>MacまたはWindowsのターミナルで次の1行を実行します。ダウンロードするものはほかにありません。</p>
+<pre><code>npx voice-context</code></pre>
+<ol>
+  <li>実行すると、受け取り用のプログラムがPCに入り、ログインしている間は自動で動くようになります。PCにあるClaude CodeとCodexにも自動で登録されます。Windowsでは、途中でiPhoneからの通信を通すか聞かれます。「はい」と答えると、Windowsの確認画面（管理者の承認）が1回出ます。</li>
+  <li>ターミナルにQRコードが出ます。iPhoneのVoice Contextで設定 &gt; Desktop &gt;「QRコードで接続」を開き、QRコードを読み取ります。</li>
+  <li>アプリに「接続済み」と出れば完了です。PC側のAIに「今日のVoice Contextを見せて」と聞くと、録音した会話の内容を参照できます（すでに開いているAIは一度開き直してください）。</li>
+</ol>
+<p>必要なもの: MacまたはWindowsのPC、Node.js 20以上、ログイン済みのClaude CodeまたはCodex。Windowsでは、つないでいるWi-Fiの種類を「プライベート」にしてください（設定 &gt; ネットワークとインターネット &gt; Wi-Fi）。Windowsでの動作は現在確認中です。うまくつながらない場合は <code>npx voice-context status</code> の結果を添えてお問い合わせください。QRコードには接続用の鍵が含まれているので、他の人に見せないでください。</p>
+<p>QRコードをもう一度出すには <code>npx voice-context pair</code>、状態を確かめるには <code>npx voice-context status</code>、取り除くには <code>npx voice-context uninstall</code> を実行します。</p>
 
 <h3>Macに送れません</h3>
 <p>次の順で確認してください。</p>
 <ul>
   <li>iPhoneとMacが同じWi-Fiにつながっているか（モバイル通信になっていないか）</li>
-  <li>Mac側のアプリが起動しているか</li>
+  <li>PC側の受け取りが動いているか（PCのターミナルで <code>npx voice-context status</code>）</li>
   <li>Macがスリープしていないか</li>
   <li>iOSの「ローカルネットワーク」の許可がVoice Contextに与えられているか（設定 &gt; Voice Context）</li>
 </ul>
-<p>それでも解決しない場合は、いったんペアリングを解除し、Mac側で新しいペアリングURIを発行してやり直してください。</p>
+<p>それでも解決しない場合は、いったんペアリングを解除し、PCのターミナルで <code>npx voice-context pair</code> を実行し、出たQRコードを読み取り直してください。</p>
 
 <h3>録音が始まりません</h3>
 <p>設定 &gt; Voice Context で、マイクと音声認識の許可がオンになっているか確認してください。また、初回起動時の説明を最後まで読み終えるまで録音は開始できません。</p>
