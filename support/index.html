@@ -52,7 +52,7 @@
   <li>ターミナルにQRコードが出ます。iPhoneのVoice Contextで設定 &gt; Desktop &gt;「QRコードで接続」を開き、QRコードを読み取ります。</li>
   <li>アプリに「接続済み」と出れば完了です。PC側のAIに「今日のVoice Contextを見せて」と聞くと、録音した会話の内容を参照できます（すでに開いているAIは一度開き直してください）。</li>
 </ol>
-<p>必要なもの: MacまたはWindowsのPC、Node.js 20以上、ログイン済みのClaude CodeまたはCodex。Windowsでは、つないでいるWi-Fiの種類を「プライベート」にしてください（設定 &gt; ネットワークとインターネット &gt; Wi-Fi）。QRコードには接続用の鍵が含まれているので、他の人に見せないでください。</p>
+<p>必要なもの: MacまたはWindowsのPC、Node.js 20以上、ログイン済みのClaude CodeまたはCodex。Windowsでは、つないでいるWi-Fiの種類を「プライベート」にしてください（設定 &gt; ネットワークとインターネット &gt; Wi-Fi）。Windowsでの動作は現在確認中です。うまくつながらない場合は <code>npx voice-context status</code> の結果を添えてお問い合わせください。QRコードには接続用の鍵が含まれているので、他の人に見せないでください。</p>
 <p>QRコードをもう一度出すには <code>npx voice-context pair</code>、状態を確かめるには <code>npx voice-context status</code>、取り除くには <code>npx voice-context uninstall</code> を実行します。</p>
 
 <h3>Macに送れません</h3>
