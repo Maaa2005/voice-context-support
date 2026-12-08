@@ -39,7 +39,7 @@
 <h3>要約や決定事項が生成されません</h3>
 <p>構造化の処理には送信先の設定が必要です。設定画面から、次のいずれかを設定してください。</p>
 <ul>
-  <li><strong>お使いのMac</strong>を使う場合: 下の「PCとつなぐ（最初の設定）」の手順でつなぎます（Windowsも同じ手順です）。iPhoneとPCが同じネットワークにつながっている必要があります。</li>
+  <li><strong>お使いのPC（Mac / Windows）</strong>を使う場合: 下の「PCとつなぐ（最初の設定）」の手順でつなぎます。iPhoneとPCが同じネットワークにつながっている必要があります。</li>
   <li><strong>Gateway</strong>を使う場合: 設定画面にGatewayのURLとトークンを入力します。</li>
 </ul>
 <p>どちらも未設定の場合、録音と文字起こしまでは動作しますが、構造化は行われません。</p>
@@ -56,12 +56,12 @@
 <p>QRコードをもう一度出すには <code>npx voice-context pair</code>、状態を確かめるには <code>npx voice-context status</code>、取り除くには <code>npx voice-context uninstall</code> を実行します。</p>
 <p>安全のため、このコマンドはホームフォルダなどご自身が信頼できる場所で実行し、ダウンロードしたフォルダやほかの人が作ったプロジェクトの中では実行しないでください。画面に表示されるQRコードと <code>voicecontext://</code> で始まる行は、iPhoneとPCをつなぐ鍵です。写真に撮って共有したり、ファイルに保存したりしないでください。</p>
 
-<h3>Macに送れません</h3>
+<h3>PCに送れません</h3>
 <p>次の順で確認してください。</p>
 <ul>
-  <li>iPhoneとMacが同じWi-Fiにつながっているか（モバイル通信になっていないか）</li>
+  <li>iPhoneとPCが同じWi-Fiにつながっているか（モバイル通信になっていないか）</li>
   <li>PC側の受け取りが動いているか（PCのターミナルで <code>npx voice-context status</code>）</li>
-  <li>Macがスリープしていないか</li>
+  <li>PCがスリープしていないか</li>
   <li>iOSの「ローカルネットワーク」の許可がVoice Contextに与えられているか（設定 &gt; Voice Context）</li>
 </ul>
 <p>それでも解決しない場合は、いったんペアリングを解除し、PCのターミナルで <code>npx voice-context pair</code> を実行し、出たQRコードを読み取り直してください。</p>
