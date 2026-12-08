@@ -39,7 +39,7 @@
 <h3>No summary or decisions are being generated</h3>
 <p>Structuring requires a destination. In Settings, configure one of the following.</p>
 <ul>
-  <li><strong>Your Mac:</strong> follow "Connect your computer (first-time setup)" below (Windows works the same way). Both devices must be on the same network.</li>
+  <li><strong>Your PC (Mac or Windows):</strong> follow "Connect your computer (first-time setup)" below. Both devices must be on the same network.</li>
   <li><strong>A Gateway:</strong> enter the Gateway URL and token in Settings.</li>
 </ul>
 <p>With neither configured, recording and transcription still work, but no structuring happens.</p>
@@ -56,12 +56,12 @@
 <p>To show the QR code again run <code>npx voice-context pair</code>; to check the state run <code>npx voice-context status</code>; to remove it run <code>npx voice-context uninstall</code>.</p>
 <p>For safety, run this command from a folder you trust, such as your home folder, and not inside a downloaded folder or a project someone else made. The QR code and the line starting with <code>voicecontext://</code> are the key that links your iPhone and your computer. Do not share a photo of them or save them to a file.</p>
 
-<h3>The app cannot reach my Mac</h3>
+<h3>The app cannot reach my computer</h3>
 <p>Check these in order.</p>
 <ul>
-  <li>Are the iPhone and the Mac on the same Wi-Fi network (not cellular)?</li>
+  <li>Are the iPhone and the computer on the same Wi-Fi network (not cellular)?</li>
   <li>Is the receiver running on the computer? (run <code>npx voice-context status</code> in a terminal)</li>
-  <li>Is the Mac asleep?</li>
+  <li>Is the computer asleep?</li>
   <li>Has Voice Context been granted the iOS "Local Network" permission (Settings &gt; Voice Context)?</li>
 </ul>
 <p>If it still fails, remove the pairing, run <code>npx voice-context pair</code> on the computer, and scan the new QR code.</p>
