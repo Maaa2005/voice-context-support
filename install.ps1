@@ -1,6 +1,7 @@
 # Voice Context one-line installer for Windows (PowerShell).
 # Automatically prepares a private portable Node.js 22 LTS runtime if Node.js 20+
-# is not already installed, then launches `npx --yes voice-context`.
+# is not already installed, registers the `voice-context` command on the user PATH
+# (%USERPROFILE%\.voice-context\bin), then launches `npx --yes voice-context`.
 #
 # Pure ASCII source (Japanese strings use JSON \uXXXX escapes) so `irm ... | iex`
 # works reliably on Windows PowerShell 5.1 regardless of HTTP charset or BOM.
@@ -83,6 +84,96 @@
         throw $msg
       }
     }
+  }
+
+  # Tells running programs (Explorer, so that newly opened windows) that the user environment changed.
+  function Send-VcEnvironmentChange {
+    try {
+      $signature = '[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);'
+      try {
+        Add-Type -Namespace VcNative -Name Broadcast -MemberDefinition $signature -ErrorAction Stop
+      } catch {
+        # Already added earlier in this session.
+      }
+      $result = [UIntPtr]::Zero
+      # 0xFFFF = HWND_BROADCAST, 0x001A = WM_SETTINGCHANGE, 2 = SMTO_ABORTIFHUNG.
+      [void][VcNative.Broadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
+    } catch {
+      # New windows still see the change after the next sign-in.
+    }
+  }
+
+  # Adds a folder to the user PATH once. The stored value is read as it is (with any %VAR% left
+  # unexpanded) and written back with its own type, so existing entries are never flattened.
+  # Returns $true when something was added.
+  function Add-VcUserPath([string]$directory) {
+    $normalize = { param([string]$entry) ([Environment]::ExpandEnvironmentVariables($entry.Trim())).TrimEnd('\').ToLowerInvariant() }
+    $wanted = & $normalize $directory
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    if ($null -eq $key) { throw 'cannot open the user environment' }
+    try {
+      $raw = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+      $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+      if ($null -ne $key.GetValue('Path', $null)) { $kind = $key.GetValueKind('Path') }
+      foreach ($entry in ($raw -split ';')) {
+        if ($entry.Trim() -ne '' -and ((& $normalize $entry) -eq $wanted)) { return $false }
+      }
+      $updated = if ($raw.Trim() -eq '') { $directory } else { $raw.TrimEnd(';') + ';' + $directory }
+      $key.SetValue('Path', $updated, $kind)
+    } finally {
+      $key.Close()
+    }
+    return $true
+  }
+
+  # Writes %USERPROFILE%\.voice-context\bin\voice-context.cmd and puts that folder on the user PATH.
+  # It uses the private Node.js runtime when present, else any Node.js 20+ on PATH. Plain ASCII with
+  # CRLF line ends (Out-File would write UTF-16, which cmd cannot read).
+  function Register-VcCommand([string]$commandDir) {
+    $stateDir = Split-Path -Parent $commandDir
+    $cmdPath = Join-Path $commandDir 'voice-context.cmd'
+    foreach ($candidate in @($stateDir, $commandDir, $cmdPath)) {
+      if (Test-IsReparsePoint $candidate) { throw ('linked path: ' + $candidate) }
+    }
+    $null = New-Item -ItemType Directory -Force -Path $commandDir
+    $lines = @(
+      '@echo off',
+      'setlocal DisableDelayedExpansion',
+      'rem voice-context command, written by the Voice Context installer.',
+      'rem node.exe runs npm''s npx-cli.js directly: no "call", so % and ^ in arguments stay as typed.',
+      'set "VC_NODE_EXE="',
+      'set "VC_CLI="',
+      'set "VC_NODE_DIR=%USERPROFILE%\.voice-context-runtime\node"',
+      'if exist "%VC_NODE_DIR%\node.exe" if exist "%VC_NODE_DIR%\node_modules\npm\bin\npx-cli.js" goto private',
+      'rem No private runtime: find node.exe from the system folder (a cmd search starts in the current folder).',
+      'pushd "%SystemRoot%\System32"',
+      'for /f "delims=" %%I in (''where node.exe 2^>nul'') do if not defined VC_NODE_EXE set "VC_NODE_EXE=%%I"',
+      'popd',
+      'if not defined VC_NODE_EXE goto missing',
+      'for %%J in ("%VC_NODE_EXE%") do set "VC_CLI=%%~dpJnode_modules\npm\bin\npx-cli.js"',
+      'if exist "%VC_CLI%" goto run',
+      ':missing',
+      'echo voice-context: Node.js 20 or newer was not found. Run the installer again: irm https://maaa2005.github.io/voice-context-support/install.ps1 ^| iex',
+      'exit /b 1',
+      ':private',
+      'set "VC_NODE_EXE=%VC_NODE_DIR%\node.exe"',
+      'set "VC_CLI=%VC_NODE_DIR%\node_modules\npm\bin\npx-cli.js"',
+      ':run',
+      'pushd "%USERPROFILE%"',
+      '"%VC_NODE_EXE%" "%VC_CLI%" --yes --registry=https://registry.npmjs.org voice-context %*',
+      'set "VC_EXIT=%ERRORLEVEL%"',
+      'popd',
+      'endlocal & exit /b %VC_EXIT%'
+    )
+    $content = ($lines -join "`r`n") + "`r`n"
+    $tmpPath = Join-Path $commandDir ('.voice-context-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+      [System.IO.File]::WriteAllText($tmpPath, $content, [System.Text.Encoding]::ASCII)
+      Move-Item -LiteralPath $tmpPath -Destination $cmdPath -Force
+    } finally {
+      if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
+    }
+    if (Add-VcUserPath $commandDir) { Send-VcEnvironmentChange }
   }
 
   if ([string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
@@ -186,6 +277,19 @@
     }
   }
 
+  # 4. Register the `voice-context` command so it also works from a new window without typing `npx`.
+  # Optional: a failure only prints a note and never stops the installation.
+  $commandDir = Join-Path (Join-Path $env:USERPROFILE '.voice-context') 'bin'
+  $commandRegistered = $false
+  try {
+    Register-VcCommand $commandDir
+    $commandRegistered = $true
+  } catch {
+    Write-VcInfo `
+      '"\u30e1\u30e2: voice-context \u30b3\u30de\u30f3\u30c9\u306e\u767b\u9332\u306f\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\uff08\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u306f\u7d9a\u3051\u307e\u3059\uff09\u3002\u5f8c\u3067 npx voice-context \u3068\u5165\u529b\u3057\u3066\u3082\u540c\u3058\u3067\u3059\u3002"' `
+      'Note: could not register the voice-context command (the installation continues). npx voice-context works the same.'
+  }
+
   $extraArgs = @()
   if (-not [string]::IsNullOrWhiteSpace($env:VOICE_CONTEXT_ARGS)) {
     $extraArgs = @($env:VOICE_CONTEXT_ARGS -split '\s+' | Where-Object { $_ -ne '' })
@@ -200,5 +304,13 @@
   } finally {
     $env:PATH = $prevPath
     Pop-Location
+  }
+
+  if ($commandRegistered) {
+    # The window that ran this script can use the command right away.
+    if (-not (($env:PATH -split ';') -contains $commandDir)) { $env:PATH = "$commandDir;$env:PATH" }
+    Write-VcInfo `
+      '"\u6b21\u56de\u304b\u3089: \u65b0\u3057\u304f\u958b\u3044\u305f PowerShell / \u30b3\u30de\u30f3\u30c9 \u30d7\u30ed\u30f3\u30d7\u30c8\u3067\u300cvoice-context status\u300d\u300cvoice-context pair\u300d\u306a\u3069\u304c\u4f7f\u3048\u307e\u3059\uff08\u3059\u3067\u306b\u958b\u3044\u3066\u3044\u308b\u7a93\u306f\u3001\u958b\u304d\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\uff09\u3002"' `
+      'From now on: in a newly opened PowerShell or Command Prompt window, use "voice-context status", "voice-context pair" and so on (reopen windows that are already open).'
   }
 }

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Voice Context one-line installer for macOS.
 # Automatically prepares a private portable Node.js 22 LTS runtime if Node.js 20+
-# is not already installed, then launches `npx --yes voice-context`.
+# is not already installed, registers the `voice-context` command on the user PATH
+# (~/.voice-context/bin), then launches `npx --yes voice-context`.
 #
 # Usage:
 #   curl -fsSL https://maaa2005.github.io/voice-context-support/install.sh | sh
@@ -182,6 +183,122 @@ if [ -z "$NODE_BIN_DIR" ]; then
   say "準備ができました。Voice Context を起動します..." "Runtime ready. Starting Voice Context..."
 fi
 
+# 4. Register the `voice-context` command so it also works from a new terminal
+# without typing `npx`. Everything here is optional: a failure only prints a note
+# and never stops the installation.
+VC_HOME="$HOME/.voice-context"
+VC_BIN="$VC_HOME/bin"
+VC_WRAPPER="$VC_BIN/voice-context"
+VC_PATH_MARK="# Voice Context: voice-context command"
+VC_PATH_LINE='export PATH="$HOME/.voice-context/bin:$PATH"'
+COMMAND_REGISTERED=0
+
+# Pick the login-shell startup file of the user's shell (Terminal opens login shells).
+profile_file() {
+  case "${SHELL:-}" in
+    */zsh) printf '%s' "${ZDOTDIR:-$HOME}/.zprofile" ;;
+    */bash)
+      # bash reads only the first of these that exists, so the line goes into that one;
+      # a new .bash_profile would hide an existing .profile.
+      for candidate in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$candidate" ]; then
+          printf '%s' "$candidate"
+          return 0
+        fi
+      done
+      printf '%s' "$HOME/.bash_profile"
+      ;;
+    *) printf '%s' "$HOME/.profile" ;;
+  esac
+}
+
+write_wrapper() {
+  # Never write through a link: it could point anywhere.
+  for target in "$VC_HOME" "$VC_BIN" "$VC_WRAPPER"; do
+    if [ -L "$target" ]; then
+      return 1
+    fi
+  done
+  (umask 077 && mkdir -p "$VC_BIN") || return 1
+  tmp_wrapper="$(mktemp "$VC_BIN/.voice-context.XXXXXX")" || return 1
+  cat > "$tmp_wrapper" <<'WRAPPER' || { rm -f "$tmp_wrapper"; return 1; }
+#!/bin/sh
+# voice-context command, written by the Voice Context installer.
+# Runs the latest voice-context from the official npm registry using the private
+# Node.js runtime the installer prepared, or any Node.js 20+ already installed.
+set -eu
+if [ -z "${HOME:-}" ]; then
+  echo "voice-context: HOME is not set. / HOME が見つかりません。" >&2
+  exit 1
+fi
+NPX_BIN=""
+RUNTIME_BIN="$HOME/.voice-context-runtime/node/bin"
+if [ -x "$RUNTIME_BIN/node" ] && [ -x "$RUNTIME_BIN/npx" ]; then
+  PATH="$RUNTIME_BIN:$PATH"
+  NPX_BIN="$RUNTIME_BIN/npx"
+elif command -v node >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
+  major="$(node -v 2>/dev/null | sed -E 's/^v([0-9]+)\..*$/\1/')"
+  case "$major" in ''|*[!0-9]*) major=0 ;; esac
+  if [ "$major" -ge 20 ]; then
+    NPX_BIN="$(command -v npx)"
+  fi
+fi
+if [ -z "$NPX_BIN" ]; then
+  echo "voice-context: Node.js 20+ was not found. Run the installer again: curl -fsSL https://maaa2005.github.io/voice-context-support/install.sh | sh" >&2
+  echo "voice-context: Node.js 20 以上が見つかりません。上の1行をもう一度実行してください。" >&2
+  exit 1
+fi
+# This command's own folder is taken off PATH so that nothing can ever call it again by name.
+CLEAN_PATH=""
+OLD_IFS="$IFS"
+IFS=:
+for dir in $PATH; do
+  if [ "$dir" != "$HOME/.voice-context/bin" ]; then
+    CLEAN_PATH="${CLEAN_PATH:+$CLEAN_PATH:}$dir"
+  fi
+done
+IFS="$OLD_IFS"
+PATH="$CLEAN_PATH"
+export PATH
+cd "$HOME"
+exec "$NPX_BIN" --yes --registry=https://registry.npmjs.org voice-context "$@"
+WRAPPER
+  chmod 755 "$tmp_wrapper" || { rm -f "$tmp_wrapper"; return 1; }
+  mv -f "$tmp_wrapper" "$VC_WRAPPER" || { rm -f "$tmp_wrapper"; return 1; }
+  return 0
+}
+
+# Adds the PATH line once (a second run finds it and adds nothing). A startup file that is a
+# link (often a dotfiles manager's) is never written through: it returns 2 and the user is told
+# the line to add by hand.
+register_path() {
+  rc_file="$(profile_file)"
+  if [ -L "$rc_file" ]; then
+    return 2
+  fi
+  if [ -f "$rc_file" ] && grep -qF -e "$VC_PATH_LINE" "$rc_file"; then
+    return 0
+  fi
+  printf '\n%s\n%s\n' "$VC_PATH_MARK" "$VC_PATH_LINE" >> "$rc_file" || return 1
+  return 0
+}
+
+REGISTER_STATUS=0
+if write_wrapper; then
+  register_path || REGISTER_STATUS=$?
+  if [ "$REGISTER_STATUS" -eq 0 ]; then
+    COMMAND_REGISTERED=1
+  else
+    say \
+      "メモ: PATH の設定ファイル（$(profile_file)）には書き込めませんでした（インストールは続けます）。voice-context を使うには、次の1行を自分で設定ファイルに足してください: $VC_PATH_LINE" \
+      "Note: could not write the PATH line to your startup file ($(profile_file)); the installation continues. To use voice-context, add this line to it yourself: $VC_PATH_LINE"
+  fi
+else
+  say \
+    "メモ: voice-context コマンドの登録はできませんでした（インストールは続けます）。後で npx voice-context と入力しても同じです。" \
+    "Note: could not register the voice-context command (the installation continues). npx voice-context works the same."
+fi
+
 # Run from HOME against the official npm registry so local project files or .npmrc are never picked up.
 cd "$HOME"
 export PATH="$NODE_BIN_DIR:$PATH"
@@ -190,8 +307,18 @@ if [ ! -x "$NPX_BIN" ]; then
   NPX_BIN="$(command -v npx)"
 fi
 
+# Ctrl-C stops voice-context itself; this script then still prints the closing note.
+trap ':' INT
+STATUS=0
 if ( : < /dev/tty ) 2>/dev/null; then
-  exec "$NPX_BIN" --yes --registry=https://registry.npmjs.org voice-context "$@" < /dev/tty
+  "$NPX_BIN" --yes --registry=https://registry.npmjs.org voice-context "$@" < /dev/tty || STATUS=$?
 else
-  exec "$NPX_BIN" --yes --registry=https://registry.npmjs.org voice-context "$@" < /dev/null
+  "$NPX_BIN" --yes --registry=https://registry.npmjs.org voice-context "$@" < /dev/null || STATUS=$?
 fi
+
+if [ "$COMMAND_REGISTERED" -eq 1 ]; then
+  say \
+    "次回から: 新しいターミナルを開くと「voice-context status」「voice-context pair」などが使えます（いま開いている窓では、まだ使えません）。" \
+    "From now on: open a new Terminal window and use \"voice-context status\", \"voice-context pair\" and so on (this window cannot use them yet)."
+fi
+exit "$STATUS"
