@@ -45,26 +45,29 @@
 <p>どちらも未設定の場合、録音と文字起こしまでは動作しますが、構造化は行われません。</p>
 
 <h3>PCとつなぐ（最初の設定）</h3>
-<p>MacまたはWindowsのターミナルで次の1行を実行します。ダウンロードするものはほかにありません。</p>
-<pre><code>npx voice-context</code></pre>
+<p>お使いのPCに合わせて、次の1行を実行するだけです。Node.jsなどの事前ダウンロードは不要で、入っていない場合はコマンドが自動で準備します。</p>
+<p><strong>Mac</strong>（Spotlight <code>⌘ + Space</code> で「ターミナル」を開いて貼り付け → Enter）</p>
+<pre><code>curl -fsSL https://maaa2005.github.io/voice-context-support/install.sh | sh</code></pre>
+<p><strong>Windows</strong>（スタートメニューで「PowerShell」を開いて貼り付け → Enter）</p>
+<pre><code>irm https://maaa2005.github.io/voice-context-support/install.ps1 | iex</code></pre>
 <ol>
-  <li>実行すると、受け取り用のプログラムがPCに入り、ログインしている間は自動で動くようになります。PCにあるClaude CodeとCodexにも自動で登録されます。Windowsでは、途中でiPhoneからの通信を通すか聞かれます。「はい」と答えると、Windowsの確認画面（管理者の承認）が1回出ます。</li>
-  <li>ターミナルにQRコードが出ます。iPhoneのVoice Contextで設定 &gt; Desktop &gt;「QRコードで接続」を開き、QRコードを読み取ります。</li>
+  <li>実行すると、必要な実行環境（未導入の場合のみ）と受け取り用のプログラムがPCに入り、ログインしている間は自動で動くようになります。PCにあるClaude CodeとCodexにも自動で登録されます。Windowsでは、途中でiPhoneからの通信を通すか聞かれます。「はい」と答えると、Windowsの確認画面（管理者の承認）が1回出ます。</li>
+  <li>画面にQRコードが出ます。iPhoneのVoice Contextで設定 &gt; PC &gt;「QRコードで接続」を開き、QRコードを読み取ります。</li>
   <li>アプリに「接続済み」と出れば完了です。PC側のAIに「今日のVoice Contextを見せて」と聞くと、録音した会話の内容を参照できます（すでに開いているAIは一度開き直してください）。</li>
 </ol>
-<p>必要なもの: MacまたはWindowsのPC、Node.js 20以上、ログイン済みのClaude CodeまたはCodex。Windowsでは、つないでいるWi-Fiの種類を「プライベート」にしてください（設定 &gt; ネットワークとインターネット &gt; Wi-Fi）。Windowsでの動作は現在確認中です。うまくつながらない場合は <code>npx voice-context status</code> の結果を添えてお問い合わせください。QRコードには接続用の鍵が含まれているので、他の人に見せないでください。</p>
-<p>QRコードをもう一度出すには <code>npx voice-context pair</code>、状態を確かめるには <code>npx voice-context status</code>、取り除くには <code>npx voice-context uninstall</code> を実行します。</p>
+<p>必要なもの: MacまたはWindowsのPC、ログイン済みのClaude CodeまたはCodex（Node.js 20以上がすでにPCにある場合は <code>npx voice-context</code> でも実行できます）。Windowsでは、つないでいるWi-Fiの種類を「プライベート」にしてください（設定 &gt; ネットワークとインターネット &gt; Wi-Fi）。Windowsでの動作は現在確認中です。うまくつながらない場合は <code>status</code> の確認結果を添えてお問い合わせください。QRコードには接続用の鍵が含まれているので、他の人に見せないでください。</p>
+<p>QRコードをもう一度出すには <code>pair</code>、状態を確かめるには <code>status</code>、取り除くには <code>uninstall</code> を使います（Mac: <code>curl -fsSL https://maaa2005.github.io/voice-context-support/install.sh | sh -s -- status</code> / Windows: <code>$env:VOICE_CONTEXT_ARGS='status'; irm https://maaa2005.github.io/voice-context-support/install.ps1 | iex</code>）。</p>
 <p>安全のため、このコマンドはホームフォルダなどご自身が信頼できる場所で実行し、ダウンロードしたフォルダやほかの人が作ったプロジェクトの中では実行しないでください。画面に表示されるQRコードと <code>voicecontext://</code> で始まる行は、iPhoneとPCをつなぐ鍵です。写真に撮って共有したり、ファイルに保存したりしないでください。</p>
 
 <h3>PCに送れません</h3>
 <p>次の順で確認してください。</p>
 <ul>
   <li>iPhoneとPCが同じWi-Fiにつながっているか（モバイル通信になっていないか）</li>
-  <li>PC側の受け取りが動いているか（PCのターミナルで <code>npx voice-context status</code>）</li>
+  <li>PC側の受け取りが動いているか（上の <code>status</code> コマンドで確認）</li>
   <li>PCがスリープしていないか</li>
   <li>iOSの「ローカルネットワーク」の許可がVoice Contextに与えられているか（設定 &gt; Voice Context）</li>
 </ul>
-<p>それでも解決しない場合は、いったんペアリングを解除し、PCのターミナルで <code>npx voice-context pair</code> を実行し、出たQRコードを読み取り直してください。</p>
+<p>それでも解決しない場合は、いったんペアリングを解除し、PC側で上の <code>pair</code> コマンドを実行して出たQRコードを読み取り直してください。</p>
 
 <h3>録音が始まりません</h3>
 <p>設定 &gt; Voice Context で、マイクと音声認識の許可がオンになっているか確認してください。また、初回起動時の説明を最後まで読み終えるまで録音は開始できません。</p>
