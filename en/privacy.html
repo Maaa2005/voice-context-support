@@ -11,7 +11,7 @@
 <header>
   <p class="app"><a href="./">Voice Context</a></p>
   <h1>Privacy Policy</h1>
-  <p class="meta">Last updated: November 2, 2026 / Effective: August 24, 2026</p>
+  <p class="meta">Last updated: December 21, 2026 / Effective: August 24, 2026</p>
   <nav><a href="./">Home</a><a href="support/">Support</a><a href="terms.html">Terms of Use</a><a class="lang" href="../privacy.html">日本語</a></nav>
 </header>
 
@@ -38,24 +38,27 @@
 <p>Recording runs when you start it, and when Auto-detect (below) starts it.</p>
 
 <h3>Auto-detect</h3>
-<p>When you enroll your voice in Settings, Auto-detect is on by default and simply opening the App starts listening for your voice. It keeps listening after you switch to another app, lock the screen, or are interrupted by a phone call, and the microphone is in use the whole time. When your enrolled voice is heard, recording starts, and from then on the other person's voice is recorded too. A similar voice or a TV can start it, and while your voice cannot be checked — for example right after restarting your device — any voice can start it. The voice check runs on your device, and the features of your enrolled voice are never sent off it. Turning off Auto-detect on the recording screen stops the listening, and deleting your enrolled voice stops Auto-detect from running at all.</p>
+<p>When you enroll your voice in Settings, Auto-detect is on by default and simply opening the App starts listening for your voice. It keeps listening after you switch to another app, lock the screen, or are interrupted by a phone call, and the microphone is in use the whole time. When your enrolled voice is heard, recording starts, and from then on the other person's voice is recorded too. A similar voice or a TV can trigger recording. When the App cannot check your voice, for example right after a restart, Auto-detect does not start recording. The voice check runs on your device, and the features of your enrolled voice are never sent off it. Turning off Auto-detect on the recording screen stops the listening, and deleting your enrolled voice stops Auto-detect from running at all.</p>
 
 <h3>Speech recognition</h3>
-<p>Transcription uses Apple's Speech framework and runs on your device. The App may contact Apple's servers to download recognition models; no audio or conversation content is sent as part of that. Apple's handling of any such data is governed by Apple's own privacy policy.</p>
+<p>Transcription runs on your device and uses Apple's Speech framework by default. The App may contact Apple's servers to download recognition models; no audio or conversation content is sent as part of that. Apple's handling of any such data is governed by Apple's own privacy policy.</p>
+
+<p>Starting with version 1.2.0, you can choose optional models in Settings &gt; Speech Models. The App connects to Hugging Face and its delivery servers to retrieve model information and files. These servers receive network request information such as your IP address and the files requested. The App does not send them audio or transcripts.</p>
+<p>Speaker labeling also runs on your iPhone and works without voice enrollment. Speaker labels may be saved with the transcript.</p>
 
 <h2>3. Sending to a destination you configure</h2>
 
-<p>Structuring is performed by <strong>a destination you configure yourself</strong>. If you configure none, the App stops after transcription and sends nothing anywhere. There are two kinds of destination.</p>
+<p>Unless you configure a destination, the App does not send transcripts off your device for summarization. From version 1.2.0, supported iPhones can generate summaries locally when Apple Intelligence is enabled and ready. There are two kinds of external destination.</p>
 
-<h3>(a) Your own Mac, over your local network</h3>
-<p>The App sends the transcript to your own Mac (the "desktop") on the same network. The traffic from your iPhone to the desktop does not traverse the internet and is encrypted with a key exchanged when you pair the devices.</p>
+<h3>(a) Your own computer (Mac or Windows)</h3>
+<p>The App can send transcripts to your paired computer (the "desktop") and sync results such as summaries back to your iPhone. The connection is encrypted with a key exchanged during pairing. Normally, both devices use the same local network. Starting with version 1.2.0, if you enable remote transfer via Tailscale on both devices, the connection may use the internet.</p>
 <p>On the desktop, an AI command-line tool that you installed yourself (the Codex CLI or Claude Code) is started to structure the transcript. The transcript text is handed to that tool, and the tool sends it, under your account, to its provider (OpenAI for the Codex CLI, Anthropic for Claude Code). So even on this route, processing does not stay entirely on the desktop. How the data is handled after that is governed by the terms between you and that provider.</p>
 <p>The desktop stores the received transcript and the structured notes generated from it (when it runs as the standard background service, transcripts are deleted after 15 days by default). If you register this App's MCP server with an AI agent on the desktop (such as Codex or Claude Code), that agent can search and retrieve the stored structured notes, and can also retrieve a short excerpt of the transcript when you ask for evidence or a quotation. What the agent retrieves may be sent to that agent's provider.</p>
 
 <h3>(b) A Gateway you configure, over HTTPS</h3>
 <p>The App sends the transcript to a URL you enter. You choose that destination and you are responsible for it. In most setups it is a relay you run with your own API key, which passes the transcript on to an AI service such as OpenAI.</p>
 
-<p>What is sent: the transcript text, the language setting, and the start and end times of the conversation. Audio files, contacts, location, and device identifiers are never sent.</p>
+<p>Data sent includes the transcript, language, and conversation start and end times. Personal and company names are included by default. Your computer may also receive the conversation ID and revision, alternative transcriptions, speaker labels, turn timing and confidence scores. The App does not send audio files or enrolled voice features.</p>
 
 <div class="note">
 Once data reaches a destination you configured, its handling is governed by the terms between you and that destination's provider. The Developer neither controls nor supervises it. If you use an AI service, please review that service's terms yourself, including any opt-out from training on your data.
@@ -65,11 +68,11 @@ Once data reaches a destination you configured, its handling is governed by the 
 <p>Because the Developer holds no data, the Developer does not sell, share, or otherwise disclose it to third parties. The transmissions described above happen because of your own configuration and your own actions.</p>
 
 <h2>5. Deleting your data</h2>
-<p>You can delete individual conversation records inside the App. Deleting the App from your device removes the transcripts, structured notes, and settings stored on it. Access tokens, pairing keys, and the features of your enrolled voice are kept in the Keychain and may remain on the device after the App is deleted. To remove them, before deleting the App, tap Delete under Settings &gt; Start with my voice, Disconnect under Settings &gt; Desktop, and Delete the settings under Settings &gt; Summary Gateway. There is no data held by the Developer for you to request deletion of.</p>
+<p>You can delete individual conversation records inside the App. Deleting the App from your device removes the transcripts, structured notes, and settings stored on it. Access tokens, pairing keys, and the features of your enrolled voice are kept in the Keychain and may remain on the device after the App is deleted. In version 1.2.0, use Settings &gt; Erase All Settings and Keys before deleting the App to remove them. This does not erase saved conversations or data on your computer. There is no data held by the Developer for you to request deletion of.</p>
 <p>To delete data that reached a destination you configured, contact whoever administers it — in most cases, you.</p>
 
 <h2>6. Your responsibilities when recording</h2>
-<p>Tell everyone present, in advance, that you are recording and that the transcript will be sent to an AI service. Complying with the rules of your employer, school, or clients, and with the laws of your jurisdiction, is your responsibility. The App does not judge whether a recording is permitted, and using it does not make a recording lawful.</p>
+<p>Tell everyone present in advance that you are recording. If you send transcripts off the device, also explain the destination and any use of AI services in advance. Complying with the rules of your employer, school, or clients, and with the laws of your jurisdiction, is your responsibility. The App does not judge whether a recording is permitted, and using it does not make a recording lawful.</p>
 
 <h2>7. Children's privacy</h2>
 <p>The App is not directed to children under 13. The Developer collects no personal information from any user.</p>
